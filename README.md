@@ -8,7 +8,7 @@ This project demonstrates deterministic state machines, RC switch debouncing, an
 
 ---
 
-## 📸 Hardware Implementation & Simulation
+## Hardware Implementation & Simulation
 
 ### 1. PCB Layout & 3D Visualization
 | 2D PCB Layout | 3D Rendered Board |
@@ -17,7 +17,7 @@ This project demonstrates deterministic state machines, RC switch debouncing, an
 
 ---
 
-## 🚀 Key Functional Architecture
+## Key Functional Architecture
 
 ```text
                +--------------------------------------------------------+
@@ -71,7 +71,7 @@ This project demonstrates deterministic state machines, RC switch debouncing, an
 
 ---
 
-## 🧮 Bill of Materials (BOM)
+## Bill of Materials (BOM)
 
 | Component | Part / Value | Qty | Package | Functional Description |
 | --- | --- | --- | --- | --- |
@@ -90,7 +90,7 @@ This project demonstrates deterministic state machines, RC switch debouncing, an
 
 ---
 
-## 🛡️ Hardware Design & Signal Integrity Practices
+## Hardware Design & Signal Integrity Practices
 
 * **CMOS Termination:** Because CMOS inputs have near-infinite input impedance, any unreferenced pin acts as an antenna. All unused logic inputs and tactile switch lines are terminated to `GND` via $10\,\text{k}\Omega$ pull-down resistors to completely eliminate ghost counting.
 * **Transient Decoupling:** One $100\,\text{nF}$ ceramic capacitor is placed physically within 5mm of the supply pin ($V_{DD}$ / $V_{CC}$) of each active IC to bypass transient switching currents to ground.
@@ -98,7 +98,7 @@ This project demonstrates deterministic state machines, RC switch debouncing, an
 
 ---
 
-## 👨‍💻 Author
+## Author
 
 **Nguyen Van Khoa**
 
