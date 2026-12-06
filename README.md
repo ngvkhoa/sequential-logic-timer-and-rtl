@@ -1,23 +1,19 @@
-# Pure CMOS Logic Hardware Digital Timer ⏱️
+# Sequential Logic Digital Timer (Discrete CMOS & SystemVerilog RTL)
 
-![PCB Verification](https://github.com/ngvkhoa/DIGITAL_TIMER/actions/workflows/pcb_check.yml/badge.svg)
+![PCB Verification](https://github.com/ngvkhoa/sequential-logic-timer-and-rtl/actions/workflows/pcb_check.yml/badge.svg)
 
-A microcontroller-free, hardware-level digital countdown and count-up timer designed entirely using **CMOS logic ICs** (CD40110BE, CD4011) and precision analog timing networks (**NE556**).
-
-This project demonstrates deterministic state machines, RC switch debouncing, and cascaded decade counting without relying on software, firmware, or programmable logic.
+A dual-implementation digital countdown and count-up timer (0000–9999 seconds) built both as a **pure discrete CMOS hardware circuit** (CD40110BE, CD4011, NE556) and a **synthesizable SystemVerilog RTL model** for FPGA/ASIC verification.
 
 ---
 
-## Hardware Implementation & Simulation
+## 1. Discrete CMOS Hardware Implementation
 
-### 1. PCB Layout & 3D Visualization
+### PCB Layout & 3D Visualization
 | 2D PCB Layout | 3D Rendered Board |
 | :---: | :---: |
 | ![PCB Layout](images/pcb_2D.png) | ![PCB 3D Visualization](images/pcb_3D.png) |
 
----
-
-## Key Functional Architecture
+### Key Hardware Architecture
 
 ```text
                +--------------------------------------------------------+
@@ -50,51 +46,45 @@ This project demonstrates deterministic state machines, RC switch debouncing, an
 
 ```
 
-### 1. Dual-Rate Clock Generation (NE556)
-
-* **Real-Time Clock (Timer A):** Configured as an astable multivibrator ($R = 68\,\text{k}\Omega$, $C = 4.7\,\mu\text{F}$) generating a stable **1 Hz** square wave for standard countdown mode.
-* **Rapid Configuration Clock (Timer B):** Utilizes a $100\,\text{k}\Omega$ variable potentiometer in series with a $1\,\text{k}\Omega$ baseline resistor and $10\,\mu\text{F}$ capacitor to generate an adjustable **~1 Hz to 20 Hz** clock for fast time presetting.
-
-### 2. Signal Routing & Hardware Debouncing (CD4011)
-
-* **Debounce Filters:** Tactile switch noise is eliminated using passive RC low-pass networks paired with CD4011 NAND gates acting as Schmitt-trigger equivalent buffers.
-* **Hardware State Machine (SR Latch):** Cross-coupled NAND gates maintain operation mode:
-* **SET Phase:** Routes the high-frequency clock to the `Clock Up` inputs of the counters.
-* **RUN Phase:** Pressing `START` toggles the latch, isolating the configuration clock and routing the 1Hz pulse train to the `Clock Down` inputs.
-
-
-
-### 3. Cascaded Decade Counting & Display (4x CD40110BE)
-
-* Monolithic CMOS ICs integrate a decade up/down counter, data latch, and 7-segment display decoder into a single package.
-* Direct cascading via `Borrow` and `Carry` pins allows automatic underflow/overflow ripple propagation across the units and tens digits without external logic gates.
+* **Dual-Rate Clock Generation (NE556):** Timer A ($68\,\text{k}\Omega$, $4.7\,\mu\text{F}$) generates a **1 Hz** real-time countdown clock; Timer B ($100\,\text{k}\Omega$ pot, $1\,\text{k}\Omega$, $10\,\mu\text{F}$) provides an adjustable **~1–20 Hz** preset clock.
+* **Control & Debouncing (CD4011):** Passive RC low-pass filters paired with NAND buffers eliminate switch bounce, while cross-coupled NAND gates form an SR latch to route clock pulses between `SET` and `RUN` phases.
+* **Cascaded Counting & Display (4x CD40110BE):** Four cascaded decade up/down counters with integrated latches and 7-segment decoders drive Common-Cathode displays directly via `Carry`/`Borrow` ripple pins.
 
 ---
 
-## Bill of Materials (BOM)
+## 2. SystemVerilog RTL Implementation & Verification
+
+To translate the discrete asynchronous design into a modern FPGA/ASIC-ready digital architecture, the timer core (`sec_timer_bin.sv`) is implemented as a **fully synchronous sequential circuit** using **D Flip-Flops** under a single system clock domain (`clk`).
+
+### RTL Design Highlights
+
+* **Single-Clock Domain & Clock Enable (`tick_gen`):** Instead of using ripple clocks (which cause clock skew and timing violations on FPGAs), two synchronous frequency dividers generate single-cycle enable pulses (`tick_20hz` for fast presetting and `tick_1hz` for countdown).
+* **14-Bit Synchronous Up/Down Counter:** A 14-bit D-FF register (`count_bin[13:0]`) counts up to `9999` when `mode = 0` (`btn_inc = 1`) and counts down to `0000` when `mode = 1` (`run_pause = 1`), asserting `time_up` and locking at zero upon completion.
+
+### Behavioral Simulation (Xilinx Vivado)
+
+*(Simulated with `CLK_FREQ = 100` for rapid waveform verification: 5 clock cycles = 20 Hz tick, 100 clock cycles = 1 Hz tick)*
+
+* **`0–330 ns` (`mode = 0`, `btn_inc = 1`):** Fast count-up at 20 Hz increments `count_bin` from `0000` to `0004`.
+* **`330–2100 ns` (`mode = 1`, `run_pause = 1`):** Switches to 1 Hz countdown mode, decrementing `0004` $\rightarrow$ `0003` $\rightarrow$ `0002`.
+* **`2100–3600 ns` (`run_pause = 0`):** Pauses execution; the D-FF register holds `0002` cleanly across clock edges.
+* **`3600–5000 ns` (`run_pause = 1`):** Resumes countdown (`0002` $\rightarrow$ `0001` $\rightarrow$ `0000`), automatically halting at `0000` with `time_up` asserted high.
+
+---
+
+## 3. Bill of Materials (Discrete PCB)
 
 | Component | Part / Value | Qty | Package | Functional Description |
 | --- | --- | --- | --- | --- |
 | **Counter & Driver** | CD40110BE | 4 | DIP-16 | Decade Up/Down Counter with 7-Segment Decoder |
-| **Dual Timer** | NE556 | 1 | DIP-14 | Clock generator (1Hz run clock & variable set clock) |
+| **Dual Timer** | NE556 | 1 | DIP-14 | Dual clock generator (1Hz run & variable set clock) |
 | **NAND Logic** | CD4011BE | 1 | DIP-14 | Debounce buffers & SR latch routing logic |
 | **Numeric Display** | 7-Segment (CC) | 4 | 0.56" Standard | Common-Cathode display units |
 | **Tactile Switch** | SPST Momentary | 3 | 6x6mm Through-Hole | `SET`, `START`, and `RESET` user inputs |
-| **Timing Resistor** | 68 kΩ, 0.25W | 1 | Axial Metal Film | 1Hz clock generator setting resistor |
-| **Baseline Resistor** | 1 kΩ, 0.25W | 1 | Axial Metal Film | High-frequency baseline limit resistor |
-| **Trimmer Pot** | 100 kΩ | 1 | 3296W Cermet | Setup clock speed frequency adjustment |
-| **Pull-Down Resistors** | 10 kΩ, 0.25W | 9 | Axial Metal Film | Input line stabilization to prevent floating CMOS gates |
-| **Electrolytic Cap** | 4.7 µF, 50V | 1 | Radial | 1Hz clock timing tank |
-| **Electrolytic Cap** | 10 µF, 50V | 2 | Radial | High-frequency clock & VCC rail smoothing |
-| **Bypass Capacitors** | 100 nF (104) | 6 | Ceramic Disc | High-frequency noise suppression (one per IC) |
-
----
-
-## Hardware Design & Signal Integrity Practices
-
-* **CMOS Termination:** Because CMOS inputs have near-infinite input impedance, any unreferenced pin acts as an antenna. All unused logic inputs and tactile switch lines are terminated to `GND` via $10\,\text{k}\Omega$ pull-down resistors to completely eliminate ghost counting.
-* **Transient Decoupling:** One $100\,\text{nF}$ ceramic capacitor is placed physically within 5mm of the supply pin ($V_{DD}$ / $V_{CC}$) of each active IC to bypass transient switching currents to ground.
-* **Common Ground Plane:** The 2-layer PCB layout utilizes a continuous bottom ground copper pour to suppress electromagnetic interference (EMI) originating from the timer switching edges.
+| **Timing Resistors** | 68 kΩ / 1 kΩ | 1 ea | Axial Metal Film | 1Hz & high-frequency baseline setting resistors |
+| **Trimmer Pot** | 100 kΩ | 1 | 3296W Cermet | Setup clock speed adjustment |
+| **Pull-Down Resistors** | 10 kΩ, 0.25W | 9 | Axial Metal Film | Input line stabilization for CMOS gates |
+| **Capacitors** | 4.7 µF / 10 µF / 100 nF | 1 / 2 / 6 | Radial / Ceramic | Timing tanks & IC power-rail decoupling |
 
 ---
 
@@ -102,4 +92,4 @@ This project demonstrates deterministic state machines, RC switch debouncing, an
 
 **Nguyen Van Khoa**
 
-*Feel free to open an Issue in this repository for technical inquiries, schematic walkthroughs, or PCB fabrication queries.*
+*Feel free to open an Issue in this repository for technical inquiries, RTL walkthroughs, or PCB design queries.*
