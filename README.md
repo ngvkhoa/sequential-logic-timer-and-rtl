@@ -54,6 +54,8 @@ A dual-implementation digital countdown and count-up timer (0000–9999 seconds)
 
 ## 2. SystemVerilog RTL Implementation & Verification
 
+![Waveform](images/rtl_waveform.png)
+
 To translate the discrete asynchronous design into a modern FPGA/ASIC-ready digital architecture, the timer core (`sec_timer_bin.sv`) is implemented as a **fully synchronous sequential circuit** using **D Flip-Flops** under a single system clock domain (`clk`).
 
 ### RTL Design Highlights
