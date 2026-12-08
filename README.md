@@ -3,7 +3,7 @@
 ![PCB Verification](https://github.com/ngvkhoa/sequential-logic-timer-and-rtl/actions/workflows/pcb_check.yml/badge.svg)
 
 A dual-implementation digital countdown and count-up timer (0000–9999 seconds) built both as a **pure discrete CMOS hardware circuit** (CD40110BE, CD4011, NE556) and a **synthesizable SystemVerilog RTL model** for FPGA/ASIC verification.
-
+![PCB Completed](images/completed_pcb.jpg)
 ---
 
 ## 1. Discrete CMOS Hardware Implementation
